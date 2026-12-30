@@ -448,6 +448,23 @@
   .sp-lock .sp-go{margin-top:0;animation:none}
   .gnote{font-size:12.5px;color:rgba(255,255,255,.78);margin-top:14px}
 
+  .pm{display:block;width:100%;border:0;background:transparent;text-align:left;padding:13px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:14px;cursor:pointer;color:inherit}
+  .pm:active{background:#FFF1E8}
+  .pt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
+  .pt b{font-weight:600;overflow-wrap:anywhere} .pt .num{white-space:nowrap;color:#C62828}
+  .ps{font-size:12.5px;color:var(--muted);flex-wrap:wrap;gap:0 12px} .ps .dl{display:inline;margin:0}
+  .pb{display:block;height:12px;border-radius:99px;background:#F6E4DA;margin:7px 0 6px;overflow:hidden}
+  .pb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF9A3C,#C62828)}
+  .pf{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:14px;color:var(--muted)}
+  .pf div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+  .pf .tot{color:var(--text);font-weight:600;font-size:15.5px}
+  .hP .hint{padding:6px 0 0}
+  .fchips{display:flex;gap:8px;overflow-x:auto;margin:12px -18px;padding:0 18px;scrollbar-width:none} .fchips::-webkit-scrollbar{display:none}
+  .fchips .chip{flex:none;height:42px}
+  #fBox .two{gap:8px} #fBox .two .seg button{padding:0;font-size:13px;white-space:nowrap}
+  #fBox[hidden],#lMonth[hidden]{display:none}
+  #lSum span:last-child{white-space:nowrap}
+  @media (min-width:960px){.hP{grid-column:1/-1;grid-row:3}}
   .hs{padding:10px 8px} .hs b{font-size:clamp(12.5px,3.7vw,16px);white-space:nowrap}
   /* ===== จองล่วงหน้า / ตั้งค่า ===== */
   .tr{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -568,6 +585,12 @@
                 <div class="splitleg"><span><i class="dot" style="background:var(--gold)"></i><span id="spOnTxt"></span></span><span><i class="dot" style="background:var(--curry)"></i><span id="spOffTxt"></span></span></div>
               </div>
             </div>
+            <div class="card hP">
+              <h3><span>ยอดขายแยกเมนู</span><span class="mswitch"><button id="pPrev" aria-label="เดือนก่อน">‹</button><span id="pLabel"></span><button id="pNext" aria-label="เดือนถัดไป">›</button></span></h3>
+              <div class="seg" id="pBy"><button data-by="net">ยอดเงิน</button><button data-by="packs">จำนวนซอง</button></div>
+              <div id="pRows"></div><div class="pf" id="pFoot"></div>
+              <p class="hint">กดที่เมนูเพื่อดูว่าขายให้ใครบ้าง</p>
+            </div>
             <div class="card hC">
               <h3><span>6 เดือนล่าสุด</span><span style="font-size:12px"><i class="dot" style="background:var(--gold)"></i>ยอดรับ <i class="dot" style="background:#F1C9B8;margin-left:10px"></i>รายจ่าย</span></h3>
               <div id="chart"></div>
@@ -636,9 +659,10 @@
       <section class="view" id="v-list">
         <div class="card listcard">
           <h3><span>รายการ</span>
-            <span class="mswitch"><button id="lPrev" aria-label="เดือนก่อน">‹</button><span id="lLabel"></span><button id="lNext" aria-label="เดือนถัดไป">›</button></span>
+            <span class="mswitch" id="lMonth"><button id="lPrev" aria-label="เดือนก่อน">‹</button><span id="lLabel"></span><button id="lNext" aria-label="เดือนถัดไป">›</button></span>
           </h3>
-          <div class="seg"><button data-t="sale" class="on">ขาย</button><button data-t="exp">รายจ่าย</button></div>
+          <div class="seg" id="lTab"><button data-t="sale" class="on">ขาย</button><button data-t="exp">รายจ่าย</button></div>
+          <div id="fBox"><div class="fchips" id="fMenu"></div><div class="two"><div class="seg" id="fRange"><button data-r="month">รายเดือน</button><button data-r="all">ทั้งหมด</button></div><div class="seg" id="fGroup"><button data-g="day">ตามวัน</button><button data-g="cust">ตามลูกค้า</button></div></div></div>
           <div class="splitleg mt" id="lSum"></div>
           <div id="lItems" class="mt"></div>
         </div>
@@ -891,7 +915,7 @@ function render() {
 
   renderChart(c.valid);
   setTimeout(() => S.counted = true, 950);
-  renderList(); renderBook(); renderMenu();
+  renderList(); renderBook(); renderMenu(); renderMenuCard();
   renderSaleSum();
   $('#saleNo').textContent = 'ออเดอร์ที่ ' + nextNo();
   $('#sideFoot').innerHTML = DEMO ? 'โหมดตัวอย่าง (ข้อมูลสมมติ)' : 'เชื่อมกับ Google Sheet แล้ว';
@@ -920,35 +944,110 @@ const openProds = () => DB.settings.products.filter(p => !p.off);
 const TH_D = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์', 'เสาร์'];
 function dayHead(d) { const x = pd(d); return (d === DB.today ? 'วันนี้ · ' : 'วัน' + TH_D[x.getDay()] + ' ') + thDate(d); }
 function groupByDay(arr) { const g = []; arr.forEach(x => { const l = g[g.length - 1]; if (l && l.d === x.date) l.items.push(x); else g.push({ d: x.date, items: [x] }); }); return g; }
-function renderList() {
-  $('#lLabel').textContent = thMonth(S.month);
-  $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.t === S.listTab));
-  let html = '';
-  if (S.listTab === 'sale') {
-    const os = DB.orders.filter(o => o.date.slice(0, 7) === S.month).sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
-    const v = os.filter(o => o.status !== 'ยกเลิก');
-    $('#lSum').innerHTML = `<span>ทั้งเดือน ${int(distinct(v).length)} ออเดอร์ · ${int(v.reduce((a, o) => a + o.packs, 0))} ซอง</span><span class="num" style="color:#C62828">${money(v.reduce((a, o) => a + o.net, 0))}</span>`;
+/* ================= ยอดขายแยกเมนู ================= */
+// ยอดของแต่ละเมนู = ค่าสินค้า − ส่วนลดที่เฉลี่ยตามราคา (ไม่รวมค่าส่ง) ทุกเมนู + ค่าส่ง = ยอดขายรวมพอดี
+function menuNets(orders) {
+  const by = new Map(), out = new Map();
+  orders.forEach(o => { if (!by.has(o.no)) by.set(o.no, []); by.get(o.no).push(o); });
+  by.forEach(ls => {
+    const goods = ls.reduce((a, o) => a + o.price, 0), disc = ls.reduce((a, o) => a + o.discount, 0);
+    let left = disc;
+    ls.forEach((o, i) => { const d = i === ls.length - 1 ? left : goods ? Math.round(disc * o.price / goods) : 0; left -= d; out.set(o, o.price - d); });
+  });
+  return out;
+}
+const sold = () => DB.orders.filter(o => o.status !== 'ยกเลิก');
+function menuStats(k) {
+  const os = sold().filter(o => o.date.slice(0, 7) === k), nets = menuNets(os), m = {};
+  os.forEach(o => { const x = m[o.product] || (m[o.product] = { name: o.product, net: 0, packs: 0, who: new Set() }); x.net += nets.get(o); x.packs += o.packs; x.who.add(o.customer.trim()); });
+  return { m, ship: os.reduce((a, o) => a + o.ship, 0), total: os.reduce((a, o) => a + o.net, 0) };
+}
+function renderMenuCard() {
+  const by = S.by || 'net', cur = menuStats(S.month), prev = menuStats(shiftMonth(S.month, -1));
+  $('#pLabel').textContent = thMonth(S.month);
+  $$('#pBy button').forEach(b => b.classList.toggle('on', b.dataset.by === by));
+  const names = [...new Set(Object.keys(cur.m).concat(openProds().map(p => p.name)))];
+  const rows = names.map(n => cur.m[n] || { name: n, net: 0, packs: 0, who: new Set() }).sort((a, b) => b[by] - a[by] || b.net - a.net);
+  const max = Math.max(1, ...rows.map(r => r[by])), sum = rows.reduce((a, r) => a + r[by], 0);
+  $('#pRows').innerHTML = rows.map(r => {
+    const p = prev.m[r.name], before = p ? p[by] : 0;
+    const d = before ? Math.round((r[by] - before) / before * 100) : null;
+    const cmp = d == null ? (r[by] ? '<i class="dl flat">เดือนก่อนยังไม่มียอด</i>' : '') : `<i class="dl ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}% จากเดือนก่อน</i>`;
+    const main = by === 'net' ? money(r.net) : int(r.packs) + ' ซอง', sub = by === 'net' ? int(r.packs) + ' ซอง' : money(r.net);
+    return `<button type="button" class="pm" data-pm="${esc(r.name)}"><span class="pt"><b>${esc(r.name)}</b><b class="num">${main}</b></span>
+      <span class="pb"><i style="width:${r[by] / max * 100}%"></i></span>
+      <span class="pt ps"><span>${r[by] ? (sum ? (r[by] / sum * 100).toFixed(0) : 0) + '% · ' + sub + ' · ' + int(r.who.size) + ' คน' : 'เดือนนี้ยังไม่มียอด'}</span>${cmp}</span></button>`;
+  }).join('');
+  $('#pFoot').innerHTML = `${cur.ship ? `<div><span>ค่าส่งที่ลูกค้าจ่าย</span><span class="num">${money(cur.ship)}</span></div>` : ''}<div class="tot"><span>รวมยอดขาย</span><span class="num">${money(cur.total)}</span></div>`;
+}
+function filterMenu(name) { S.menu = name; S.listTab = 'sale'; S.group = 'cust'; S.range = 'month'; go('list'); renderList(); }
+
+/* ---------- หน้ารายการ: กรองเมนู / ช่วงเวลา / ตามวันหรือตามลูกค้า ---------- */
+function groupCust(os, amt) {
+  const m = new Map();
+  os.forEach(o => { const k = o.customer.trim() || '-', x = m.get(k) || { name: k, nos: new Set(), packs: 0, net: 0, last: '', wait: 0 }; x.nos.add(o.no); x.packs += o.packs; x.net += amt(o); if (o.date > x.last) x.last = o.date; if (o.status === 'รอชำระ') x.wait += amt(o); m.set(k, x); });
+  return [...m.values()].sort((a, b) => b.net - a.net || b.last.localeCompare(a.last));
+}
+function renderSaleList() {
+  const all = S.range === 'all', names = [...new Set(DB.settings.products.map(p => p.name).concat(DB.orders.map(o => o.product)))];
+  if (S.menu && !names.includes(S.menu)) S.menu = '';
+  $('#lMonth').hidden = all;
+  $('#fMenu').innerHTML = [''].concat(names).map(n => `<button type="button" class="chip ${n === (S.menu || '') ? 'on' : ''}" data-f="${esc(n)}">${esc(n || 'ทุกเมนู')}</button>`).join('');
+  const box = $('#fMenu'), on = $('#fMenu .on'); if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  $$('#fRange button').forEach(b => b.classList.toggle('on', b.dataset.r === (S.range || 'month')));
+  $$('#fGroup button').forEach(b => b.classList.toggle('on', b.dataset.g === (S.group || 'day')));
+  const nets = S.menu ? menuNets(sold()) : null, amt = o => nets ? (nets.has(o) ? nets.get(o) : o.price - o.discount) : o.net;
+  const os = DB.orders.filter(o => (all || o.date.slice(0, 7) === S.month) && (!S.menu || o.product === S.menu)).sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
+  const v = os.filter(o => o.status !== 'ยกเลิก'), people = groupCust(v, amt);
+  $('#lSum').innerHTML = `<span>${all ? 'ตั้งแต่เปิดร้าน' : 'ทั้งเดือน'} ${int(people.length)} คน · ${int(distinct(v).length)} ออเดอร์ · ${int(v.reduce((a, o) => a + o.packs, 0))} ซอง${S.menu ? '<br><small>เฉพาะเมนูนี้ ไม่รวมค่าส่ง</small>' : ''}</span><span class="num" style="color:#C62828;font-weight:600">${money(v.reduce((a, o) => a + amt(o), 0))}</span>`;
+  let html;
+  if (S.group === 'cust') {
+    html = people.map((p, i) => `<div class="item" data-cust="${esc(p.name)}"><div class="ic s">${i + 1}</div><div class="it"><div class="t"><b>${esc(p.name)}</b><span class="num">${money(p.net)}</span></div>
+      <div class="m">${int(p.nos.size)} ครั้ง · ${int(p.packs)} ซอง · ล่าสุด ${thDate(p.last)}</div>${p.wait ? `<span class="stat wait" style="margin-left:0">ค้างจ่าย ${money(p.wait)}</span>` : ''}</div><span class="chev">›</span></div>`).join('');
+    if (S.menu) {
+      const have = new Set(sold().filter(o => o.product === S.menu).map(o => o.customer.trim())), rest = groupCust(sold(), o => o.net).filter(p => p.name !== '-' && !have.has(p.name));
+      if (rest.length) html += `<button type="button" class="past" data-new>${S.showNew ? 'ซ่อน' : 'ดู'}ลูกค้าที่ยังไม่เคยซื้อเมนูนี้ (${int(rest.length)} คน)</button>` +
+        (S.showNew ? rest.map(p => `<div class="item" data-cust="${esc(p.name)}"><div class="it"><div class="t"><b>${esc(p.name)}</b></div><div class="m">ซื้อเมนูอื่น ${int(p.nos.size)} ครั้ง · ล่าสุด ${thDate(p.last)}</div></div><span class="chev">›</span></div>`).join('') : '');
+    }
+  } else {
     html = groupByDay(os).map(g => {
       const ok = g.items.filter(o => o.status !== 'ยกเลิก');
-      return `<div class="day"><b>${dayHead(g.d)}</b><span class="num"><small>${int(distinct(ok).length)} ออเดอร์ · ${int(ok.reduce((a, o) => a + o.packs, 0))} ซอง</small>${money(ok.reduce((a, o) => a + o.net, 0))}</span></div>` +
+      return `<div class="day"><b>${dayHead(g.d)}</b><span class="num"><small>${int(distinct(ok).length)} ออเดอร์ · ${int(ok.reduce((a, o) => a + o.packs, 0))} ซอง</small>${money(ok.reduce((a, o) => a + amt(o), 0))}</span></div>` +
         g.items.map(o => {
           const cx = o.status === 'ยกเลิก', wait = o.status === 'รอชำระ';
           return `<div class="item ${cx ? 'cx' : ''}" data-open="o" data-row="${o.row}"><div class="ic s">${esc(String(o.no).slice(-3))}</div><div class="it">
-            <div class="t"><b>${esc(o.customer || '-')}${wait ? '<span class="stat wait">รอชำระ</span>' : ''}${cx ? '<span class="stat cancel">ยกเลิก</span>' : ''}${o.pending ? '<span class="pend">กำลังบันทึก…</span>' : ''}</b><span class="num">${money(o.net)}</span></div>
+            <div class="t"><b>${esc(o.customer || '-')}${wait ? '<span class="stat wait">รอชำระ</span>' : ''}${cx ? '<span class="stat cancel">ยกเลิก</span>' : ''}${o.pending ? '<span class="pend">กำลังบันทึก…</span>' : ''}</b><span class="num">${money(amt(o))}</span></div>
             <div class="m">${esc(o.channel)} · ${esc(o.product)} × ${int(o.qty)}${o.by ? ' · โดย ' + esc(o.by) : ''}</div>
           </div><span class="chev">›</span></div>`;
         }).join('');
     }).join('');
-  } else {
-    const es = DB.expenses.filter(e => e.date.slice(0, 7) === S.month).sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
-    $('#lSum').innerHTML = `<span>ทั้งเดือน ${int(es.length)} รายการ</span><span class="num" style="color:#C62828">${money(es.reduce((a, e) => a + e.amount, 0))}</span>`;
-    html = groupByDay(es).map(g =>
-      `<div class="day"><b>${dayHead(g.d)}</b><span class="num"><small>${int(g.items.length)} รายการ</small>${money(g.items.reduce((a, e) => a + e.amount, 0))}</span></div>` +
-      g.items.map(e => `<div class="item" data-open="e" data-row="${e.row}"><div class="ic e">฿</div><div class="it">
-        <div class="t"><b>${esc(e.item || e.cat)}${e.pending ? '<span class="pend">กำลังบันทึก…</span>' : ''}</b><span class="num">${money(e.amount)}</span></div>
-        <div class="m">${esc(e.cat)}${e.qty !== '' && e.qty != null ? ' · ' + esc(e.qty) + ' ' + esc(e.unit) : ''}${e.pay ? ' · ' + esc(e.pay) : ''}${e.by ? ' · โดย ' + esc(e.by) : ''}</div></div><span class="chev">›</span></div>`).join('')
-    ).join('');
   }
+  $('#lItems').innerHTML = html || `<div class="empty">${S.menu ? 'ยังไม่มียอดขายเมนูนี้' : 'ยังไม่มีรายการ'}${all ? '' : 'ในเดือนนี้'}</div>`;
+}
+function openCust(name) {
+  const os = sold().filter(o => (o.customer.trim() || '-') === name).sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row); if (!os.length) return;
+  const nets = menuNets(os), m = new Map(), ship = os.reduce((a, o) => a + o.ship, 0), total = os.reduce((a, o) => a + o.net, 0);
+  os.forEach(o => { const x = m.get(o.product) || { packs: 0, net: 0 }; x.packs += o.packs; x.net += nets.get(o); m.set(o.product, x); });
+  openPanel('ลูกค้า', `<div class="dt-hero"><small>ซื้อล่าสุด ${dayHead(os[0].date)}</small><h3>${esc(name)}</h3><div class="amt num">${money(total)}</div><small>${int(distinct(os).length)} ครั้ง · ${int(os.reduce((a, o) => a + o.packs, 0))} ซอง ตั้งแต่เปิดร้าน</small></div>
+    <div class="sec"><h4>ซื้อเมนูไหนบ้าง</h4>${kv([...m].sort((a, b) => b[1].net - a[1].net).map(x => [esc(x[0]) + ' · ' + int(x[1].packs) + ' ซอง', money(x[1].net)]).concat([ship ? ['ค่าส่ง', money(ship)] : null, ['รวม', money(total), 'tot']]))}</div>
+    <div class="sec"><h4>ประวัติการซื้อ</h4>${os.map(o => `<div class="hrow" data-h="${o.row}"><span>${thDate(o.date)} · ${esc(o.product)} × ${int(o.qty)}${o.status === 'รอชำระ' ? ' · รอชำระ' : ''}</span><span class="num">${money(o.net)}</span></div>`).join('')}</div>`, '');
+  $('#shActs').onclick = null;
+  $('#shPanel').onclick = e => { const h = e.target.closest('[data-h]'); if (h) openItem('o', +h.dataset.h); };
+}
+function renderList() {
+  $('#lLabel').textContent = thMonth(S.month);
+  $$('#lTab button').forEach(b => b.classList.toggle('on', b.dataset.t === S.listTab));
+  let html = '';
+  $('#fBox').hidden = S.listTab !== 'sale'; $('#lMonth').hidden = false;
+  if (S.listTab === 'sale') return renderSaleList();
+  const es = DB.expenses.filter(e => e.date.slice(0, 7) === S.month).sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
+  $('#lSum').innerHTML = `<span>ทั้งเดือน ${int(es.length)} รายการ</span><span class="num" style="color:#C62828">${money(es.reduce((a, e) => a + e.amount, 0))}</span>`;
+  html = groupByDay(es).map(g =>
+    `<div class="day"><b>${dayHead(g.d)}</b><span class="num"><small>${int(g.items.length)} รายการ</small>${money(g.items.reduce((a, e) => a + e.amount, 0))}</span></div>` +
+    g.items.map(e => `<div class="item" data-open="e" data-row="${e.row}"><div class="ic e">฿</div><div class="it">
+      <div class="t"><b>${esc(e.item || e.cat)}${e.pending ? '<span class="pend">กำลังบันทึก…</span>' : ''}</b><span class="num">${money(e.amount)}</span></div>
+      <div class="m">${esc(e.cat)}${e.qty !== '' && e.qty != null ? ' · ' + esc(e.qty) + ' ' + esc(e.unit) : ''}${e.pay ? ' · ' + esc(e.pay) : ''}${e.by ? ' · โดย ' + esc(e.by) : ''}</div></div><span class="chev">›</span></div>`).join('')
+  ).join('');
   $('#lItems').innerHTML = html || '<div class="empty">ยังไม่มีรายการในเดือนนี้</div>';
 }
 
@@ -1452,10 +1551,13 @@ function go(v) {
 /* ================= init ================= */
 function bind() {
   $$('#nav button, #side button').forEach(b => b.onclick = () => go(b.dataset.v));
-  $('#mPrev').onclick = $('#lPrev').onclick = () => { S.month = shiftMonth(S.month, -1); render(); };
-  $('#mNext').onclick = $('#lNext').onclick = () => { S.month = shiftMonth(S.month, 1); render(); };
-  $$('.seg button').forEach(b => b.onclick = () => { S.listTab = b.dataset.t; renderList(); });
-  $('#lItems').onclick = e => { const it = e.target.closest('[data-open]'); if (it) openItem(it.dataset.open, +it.dataset.row); };
+  $('#mPrev').onclick = $('#pPrev').onclick = $('#lPrev').onclick = () => { S.month = shiftMonth(S.month, -1); render(); };
+  $('#mNext').onclick = $('#pNext').onclick = $('#lNext').onclick = () => { S.month = shiftMonth(S.month, 1); render(); };
+  $$('#lTab button').forEach(b => b.onclick = () => { S.listTab = b.dataset.t; renderList(); });
+  $('#pBy').onclick = e => { const b = e.target.closest('[data-by]'); if (b) { S.by = b.dataset.by; renderMenuCard(); } };
+  $('#pRows').onclick = e => { const b = e.target.closest('[data-pm]'); if (b) filterMenu(b.dataset.pm); };
+  $('#fBox').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.f != null) { S.menu = d.f; S.showNew = false; } if (d.r) S.range = d.r; if (d.g) S.group = d.g; renderList(); };
+  $('#lItems').onclick = e => { if (e.target.closest('[data-new]')) { S.showNew = !S.showNew; return renderList(); } const cu = e.target.closest('[data-cust]'); if (cu) return openCust(cu.dataset.cust); const it = e.target.closest('[data-open]'); if (it) openItem(it.dataset.open, +it.dataset.row); };
   $('#shBack').onclick = closeSheet; $('#gear').onclick = () => go('settings');
   $('#bkAdd').onclick = () => bookForm(); $('#mnAdd').onclick = () => menuForm(); $('#bkHome').onclick = () => go('book');
   $('#bkList').onclick = e => { const c = e.target.closest('[data-copy]'); if (c) return copyRound(c.dataset.copy); if (e.target.closest('[data-past]')) { S.past = !S.past; return renderBook(); } const b = e.target.closest('[data-b]'); if (b) openBook(b.dataset.b); };
@@ -1566,6 +1668,7 @@ const DEMO_API = (() => {
       expenses.push({ row: expenses.length + 4, date: ymd(d), cat: 'บรรจุภัณฑ์และฉลาก', item: 'ซองสุญญากาศ', qty: 20, unit: 'ใบ', amount: 60, pay: 'โอนเงิน', note: '' });
     }
   }
+  orders.slice().forEach((o, i) => { if (o.date < '2026-12-01' || ['ลุงชัย', 'พี่เก่ง', 'คุณจอย'].includes(o.customer)) return; const u = o.type === 'ออฟไลน์' ? 80 : 100; if (i % 5 < 2) { o.product = 'คั่วกลิ้งหมู'; o.price = u * o.qty; o.net = o.price + o.ship; } else if (i % 5 === 2) { o.discount = 10; o.net = o.price + o.ship - 10; orders.push(Object.assign({}, o, { row: row++, product: 'คั่วกลิ้งหมู', qty: 1, packs: 1, price: u, ship: 0, discount: 0, net: u })); } });
   const sun = n => { const d = new Date(today); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7) + 7 * n); return ymd(d); };
   const mk = (no, customer, channel, due, its, paid, note, extra) => {
     const type = settings.channels.find(c => c.name === channel).type, items = its.map(([i, q]) => { const p = settings.products[i]; return { product: p.name, qty: q, packs: q * p.packs, unit: type === 'ออฟไลน์' ? p.offline : p.online }; });
