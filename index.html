@@ -520,11 +520,33 @@
   .ck2 input{width:22px;height:22px;accent-color:#C62828;flex:none}
   .past{border:0;background:transparent;color:var(--muted);font-size:14px;height:44px;cursor:pointer;width:100%}
   .f label .opt{color:var(--dim)}
+
+  /* ===== iPhone / Android ===== */
+  html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+  body{min-height:100dvh;overflow-x:clip}
+  /* iOS: ช่องวันที่มีความกว้างขั้นต่ำของตัวเอง ต้องปิดหน้าตาเดิมก่อนถึงจะย่อตามจอ */
+  .f{min-width:0}
+  input[type=date].in{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;line-height:46px;text-align:left}
+  input[type=date].in::-webkit-date-and-time-value{text-align:left;margin:0;min-height:46px;line-height:46px}
+  /* dropdown หน้าตาเดียวกันทั้ง iPhone และ Android */
+  select.in,.ef select.in{-webkit-appearance:none;appearance:none;padding-right:42px;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23C62828' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center}
+  /* แถบแดงหลังนาฬิกาและแบตของ iPhone */
+  .sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#B71C1C;z-index:75;pointer-events:none}
+  /* หัวจอล็อกไว้ด้านบนทั้งก้อน */
+  .hd{position:-webkit-sticky;position:sticky;top:0;z-index:20;margin:0 -16px 12px;padding:env(safe-area-inset-top,0px) 16px 9px;background:#FFF6F0;border-bottom:1px solid var(--line);box-shadow:0 8px 18px -16px rgba(150,40,15,.45)}
+  .hd .topbar{padding:8px 0 5px}
+  .hd .goalbar{position:static;margin:0;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .hd .gear{width:40px;height:40px}
+  .dt-bar{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+  .toast{max-width:calc(100vw - 32px);width:max-content;white-space:normal;text-align:center}
+  @media (max-width:959px){.hd .logo{width:38px;height:38px} .hd .brand b{font-size:16px}}
+  @media (min-width:960px){.hd{margin:0 -32px 18px;padding:0 32px 12px} .hd .topbar{padding:18px 0 8px}}
 </style>
 </head>
 <body>
 <div class="loading" id="loading"><div class="spin"></div></div>
 
+<div class="sbar"></div>
 <div class="app">
   <aside class="side" id="side">
     <div class="brand"><div class="logo" role="img" aria-label="โลโก้แกงที่เริน"></div><div><b>แกงที่เริน</b><small>แกงบ้านคนใต้</small></div></div>
@@ -540,7 +562,7 @@
 
   <main>
     <div class="wrap">
-      <div class="topbar">
+      <header class="hd"><div class="topbar">
         <div class="brand"><div class="logo" role="img" aria-label="โลโก้แกงที่เริน"></div><div><b>แกงที่เริน</b><small id="todayTxt"></small></div></div>
         <h1 class="ptitle" id="pTitle"></h1><span class="tr"><span class="pill" id="modePill"></span><button class="gear" id="gear" aria-label="ตั้งค่าเมนูและราคา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></span>
       </div>
@@ -550,6 +572,7 @@
         <div class="gb-row"><span>เป้าหมาย 3 ปี · <b class="num" id="gbCum">฿0</b> / ฿10 ล้าน</span><span id="gbPct" class="num"></span></div>
         <div class="track"><div class="fill" id="gbFill"></div><div class="tmark" id="gbMark"></div></div>
       </div>
+      </header>
 
       <!-- HOME -->
       <section class="view" id="v-home">
@@ -629,7 +652,7 @@
           <div class="form cols">
             <div class="f"><label>วันที่</label><input class="in" type="date" id="sDate"></div>
             <div class="f"><label>ชื่อลูกค้า <span id="custTag"></span></label><input class="in" id="sCust" list="custList" placeholder="ชื่อ LINE / ชื่อเล่น" autocomplete="off"><datalist id="custList"></datalist></div>
-            <div class="f full"><label>ช่องทาง</label><div class="chips" id="sCh"></div></div>
+            <div class="f full"><label>ช่องทาง</label><select class="in" id="sCh"></select></div>
             <div class="f"><label>สินค้า</label><select class="in" id="sProd"></select></div>
             <div class="f"><label>จำนวน</label><div class="step"><button type="button" id="qMinus">−</button><input id="sQty" type="number" inputmode="numeric" min="1" value="1"><button type="button" id="qPlus">+</button></div></div>
             <div class="two full">
@@ -1078,6 +1101,11 @@ function chips(el, items, cur, onPick, extra) {
   }).join('');
   el.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; onPick(b.dataset.v); };
 }
+// ตัวเลือกช่องทาง แบ่งกลุ่มออนไลน์ / ออฟไลน์
+function chOpts(cur) {
+  const cs = DB.settings.channels, g = t => cs.filter(c => (c.type === 'ออฟไลน์') === (t === 'ออฟไลน์')).map(c => `<option value="${esc(c.name)}" ${c.name === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  return (cur && !cs.some(c => c.name === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '') + ['ออนไลน์', 'ออฟไลน์'].map(t => { const o = g(t); return o ? `<optgroup label="${t}">${o}</optgroup>` : ''; }).join('');
+}
 function chType(name) { const c = DB.settings.channels.find(x => x.name === name); return c ? c.type : 'ออนไลน์'; }
 function nextNo() { let m = 0; DB.orders.forEach(o => { const n = parseInt(o.no, 10); if (!isNaN(n) && n > m) m = n; }); return String(m + 1).padStart(4, '0'); }
 
@@ -1086,7 +1114,7 @@ function setupSale(reset) {
   if (reset || !S.sale.channel) S.sale = { channel: (s.channels[0] || {}).name, status: s.statuses[0] || 'ชำระแล้ว' };
   if (reset) { $('#sCust').value = ''; $('#sQty').value = 1; $('#sShip').value = ''; $('#sDisc').value = ''; $('#sNote').value = ''; }
   if (!$('#sDate').value || reset) $('#sDate').value = DB.today;
-  chips($('#sCh'), s.channels, S.sale.channel, v => { S.sale.channel = v; setupSale(); }, it => `<em>${it.type === 'ออฟไลน์' ? 'ออฟไลน์' : 'ออนไลน์'}</em>`);
+  $('#sCh').innerHTML = chOpts(S.sale.channel); $('#sCh').onchange = e => { S.sale.channel = e.target.value; renderSaleSum(); };
   chips($('#sStat'), s.statuses.filter(x => x !== 'ยกเลิก'), S.sale.status, v => { S.sale.status = v; setupSale(); });
   const sel = $('#sProd'), cur = sel.value;
   sel.innerHTML = openProds().map(p => `<option>${esc(p.name)}</option>`).join('');
@@ -1281,7 +1309,7 @@ function editOrder(o) {
   body.innerHTML = `<div class="dt-wrap"><div class="sec ef">
     <div class="f"><label>วันที่</label><input class="in" type="date" id="xDate" value="${o.date}"></div>
     <div class="f"><label>ชื่อลูกค้า</label><input class="in" id="xCust" value="${esc(o.customer)}"></div>
-    <div class="f"><label>ช่องทาง</label><select class="in" id="xCh">${opt(chs, o.channel)}</select></div>
+    <div class="f"><label>ช่องทาง</label><select class="in" id="xCh">${chOpts(o.channel)}</select></div>
     <div class="f"><label>สินค้า</label><select class="in" id="xProd">${opt(prods, o.product)}</select></div>
     <div class="f"><label>จำนวน</label><div class="step"><button type="button" id="xMinus">−</button><input id="xQty" type="number" inputmode="numeric" min="1" value="${o.qty}"><button type="button" id="xPlus">+</button></div></div>
     <div class="two"><div class="f"><label>ค่าส่งที่ลูกค้าจ่าย</label><input class="in num" id="xShip" type="number" inputmode="decimal" value="${o.ship || ''}" placeholder="0"></div>
@@ -1472,7 +1500,7 @@ function bookForm(b) {
     <div class="f"><label>ชื่อลูกค้า</label><input class="in" id="bCust" list="bNames" value="${esc(b ? b.customer : '')}" placeholder="ชื่อ LINE / ชื่อเล่น" autocomplete="off"><datalist id="bNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
     <div class="f"><label>สั่งอะไรบ้าง</label><div id="bMenu"></div></div>
     <div class="f"><label>นัดส่ง</label><div class="chips" id="bDue"></div><input class="in" type="date" id="bDate" style="margin-top:8px"></div>
-    <div class="f"><label>ช่องทาง</label><div class="chips" id="bCh"></div></div>
+    <div class="f"><label>ช่องทาง</label><select class="in" id="bCh"></select></div>
     <div class="f"><label>การจ่ายเงิน</label><div class="chips" id="bPaid"></div></div>
     <div class="two"><div class="f"><label>ค่าส่งที่ลูกค้าจ่าย</label><input class="in num" id="bShip" type="number" inputmode="decimal" min="0" value="${b && b.ship || ''}" placeholder="0"></div>
       <div class="f"><label>ส่วนลด</label><input class="in num" id="bDisc" type="number" inputmode="decimal" min="0" value="${b && b.discount || ''}" placeholder="0"></div></div>
@@ -1491,7 +1519,7 @@ function bookForm(b) {
   const due = () => { const o = [[nextSun(0), 'อาทิตย์นี้'], [nextSun(1), 'อาทิตย์หน้า']], c = o.find(x => x[0] === st.due); chips($('#bDue'), o.map(x => x[1]), c && c[1], v => { st.due = o.find(x => x[1] === v)[0]; due(); }); $('#bDate').value = st.due; };
   $('#bMenu').addEventListener('focusin', e => { if (e.target.matches('input')) e.target.select(); });
   $('#bDate').onchange = () => { st.due = $('#bDate').value; due(); };
-  const ch = () => chips($('#bCh'), s.channels, st.ch, v => { st.ch = v; ch(); menu(); }, it => `<em>${esc(it.type)}</em>`);
+  const ch = () => { $('#bCh').innerHTML = chOpts(st.ch); $('#bCh').onchange = e => { st.ch = e.target.value; menu(); }; };
   const paid = () => chips($('#bPaid'), ['ยังไม่จ่าย', 'จ่ายแล้ว'], st.paid ? 'จ่ายแล้ว' : 'ยังไม่จ่าย', v => { st.paid = v === 'จ่ายแล้ว'; paid(); });
   menu(); due(); ch(); paid();
   $('#bShip').oninput = $('#bDisc').oninput = live;
